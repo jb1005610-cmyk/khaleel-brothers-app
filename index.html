@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khaleel &amp; Brothers Building Material — Management &amp; Billing Suite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-orb orb-one" aria-hidden="true"></div>
+  <div class="ambient-orb orb-two" aria-hidden="true"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Admin Action Verification Modal (Masked Password) -->
+  <div id="adminVerifyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="verifyModalTitle">
+    <div class="modal-card anim-fade-up">
+      <div class="modal-header">
+        <div>
+          <span class="section-pill">Security Check</span>
+          <h3 id="verifyModalTitle">Admin Verification Required</h3>
+        </div>
+        <button type="button" id="closeVerifyModalBtn" class="btn-ghost btn-sm" aria-label="Close modal">✕</button>
+      </div>
+      <p id="verifyModalDesc" class="hint-text" style="margin-bottom: 14px;">
+        Enter Admin ID and password to continue.
+      </p>
+      <form id="adminVerifyForm" class="creds-stack-form">
+        <div class="field">
+          <label for="verifyAdminId">Admin ID</label>
+          <input type="text" id="verifyAdminId" placeholder="Enter Admin ID" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="verifyAdminPass">Admin Password</label>
+          <div class="password-input-wrap">
+            <input type="password" id="verifyAdminPass" placeholder="Enter password" autocomplete="current-password" required />
+            <button type="button" id="toggleVerifyPassBtn" class="btn-eye">Show</button>
+          </div>
+        </div>
+        <div class="actions" style="margin-top: 6px;">
+          <button type="submit" class="btn-primary">Verify &amp; Continue</button>
+          <button type="button" id="cancelVerifyModalBtn" class="btn-ghost">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+<!-- Developer / Creator Footer -->
+    <footer class="site-footer anim-fade-up">
+      <span>Developed &amp; Maintained by <strong>Yaqoob Khan</strong></span>
+      <span>•</span>
+      <span>Khaleel &amp; Brothers Building Material</span>
+    </footer>
+  <div class="container">
+    <!-- Top Brand Header -->
+    <header class="header anim-fade-up">
+      <div class="brand-block">
+        <div class="brand-mark">KB</div>
+        <div>
+          <span class="brand-kicker">Official Business Ledger</span>
+          <h1>Khaleel &amp; Brothers Building Material</h1>
+          <p>Inventory, Multi-Item Billing, Party Accounts, Archive &amp; Secure Ledger</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="adminStatusBadge" class="status-badge locked">Role: Billing / Staff</span>
+        <button type="button" id="openLoginBtn" class="btn-accent-outline">Admin Login</button>
+        <button type="button" id="logoutAdminBtn" class="btn-danger hidden">Logout Admin</button>
+        <button type="button" id="backupDbBtn" class="btn-glass">Backup DB (.json)</button>
+        <button type="button" id="restoreDbBtn" class="btn-glass">Restore DB</button>
+        <input type="file" id="restoreFileInput" accept=".json" hidden />
+        <button type="button" id="exportCsvBtn" class="btn-glass">Export CSV</button>
+        <button type="button" onclick="window.print()" class="btn-glass">Print Page</button>
+      </div>
+    </header>
+
+    <!-- Admin Login Card -->
+    <section class="panel login-card-panel hidden" id="adminLoginSection">
+      <div class="login-card-header">
+        <div>
+          <span class="section-pill">Protected Access</span>
+          <h2>Admin Portal Sign In</h2>
+          <p class="login-subtitle">
+            Sign in to manage catalog rates, low-stock alerts, credentials, and protected records.
+          </p>
+        </div>
+        <div class="lock-icon-badge" aria-hidden="true">ADMIN</div>
+      </div>
+
+      <form id="loginForm" class="login-modern-grid">
+        <div class="field">
+          <label for="adminId">Admin ID</label>
+          <input type="text" id="adminId" placeholder="Enter Admin ID (e.g., admin)" autocomplete="username" required />
+        </div>
+
+        <div class="field">
+          <label for="adminPass">Admin Password</label>
+          <div class="password-input-wrap">
+            <input type="password" id="adminPass" placeholder="Enter password" autocomplete="current-password" required />
+            <button type="button" id="toggleLoginPassBtn" class="btn-eye" title="Show or hide password">Show</button>
+          </div>
+        </div>
+
+        <div class="login-btn-wrap">
+          <button type="submit" class="btn-primary">Unlock Admin Panel</button>
+          <button type="button" id="cancelLoginBtn" class="btn-ghost">Cancel</button>
+        </div>
+      </form>
+
+      <div class="login-footer-note">
+        <span>Default credentials: <strong>admin</strong> / <strong>1234</strong></span>
+        <span>•</span>
+        <span>Required for editing &amp; deleting ledger entries when signed out</span>
+      </div>
+    </section>
+
+    <!-- Admin Panel: Split Layout (Catalog Left / Credentials Right) -->
+    <section class="panel anim-fade-up hidden" id="adminCatalogSection">
+      <div class="admin-split-grid">
+        <!-- Left Card: Items, Qualities, Units & Rates -->
+        <div class="admin-sub-card">
+          <h2 id="catalogFormTitle">Catalog — Items, Qualities &amp; Rates</h2>
+          <form id="catalogForm">
+            <input type="hidden" id="editingCatalogId" />
+            <div class="form-grid">
+              <div class="field">
+                <label for="newItemName">Item Name</label>
+                <input type="text" id="newItemName" list="existingItemsList" placeholder="e.g., Brick, Sand, Cement" required />
+                <datalist id="existingItemsList"></datalist>
+              </div>
+
+              <div class="field">
+                <label for="newCategory">Category / Quality</label>
+                <input type="text" id="newCategory" placeholder="e.g., A1, A-Grade, Bestway" required />
+              </div>
+
+              <div class="field">
+                <label for="newUnit">Unit (e.g., CFT, Bag, Brick, Kg, Trolley)</label>
+                <input type="text" id="newUnit" placeholder="e.g., CFT or Bag or Brick" required />
+              </div>
+
+              <div class="field">
+                <label for="newRate">Set Rate (PKR per Unit)</label>
+                <input type="number" id="newRate" step="0.01" min="0" placeholder="e.g., 25" required />
+              </div>
+
+              <div class="field">
+                <label for="newMinStock">Low Stock Alert Threshold</label>
+                <input type="number" id="newMinStock" step="0.01" min="0" placeholder="e.g., 50" value="0" />
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="submit" id="saveCatalogBtn" class="btn-primary">Save Item / Rate</button>
+              <button type="button" id="cancelEditCatalogBtn" class="btn-secondary hidden">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right Card: Separate Security Card for Admin Credentials -->
+        <div class="admin-sub-card admin-creds-card">
+          <h2>Admin Security</h2>
+          <p class="hint-text" style="margin-top: 0; margin-bottom: 14px;">
+            Update Admin ID &amp; Password used for portal login and entry protection.
+          </p>
+          <form id="adminCredsForm" class="creds-stack-form">
+            <div class="field">
+              <label for="newAdminId">New Admin ID</label>
+              <input type="text" id="newAdminId" placeholder="e.g., admin" required />
+            </div>
+            <div class="field">
+              <label for="newAdminPass">New Admin Password</label>
+              <input type="password" id="newAdminPass" placeholder="Enter new password (min 4 chars)" required />
+            </div>
+            <div class="actions" style="margin-top: 4px;">
+              <button type="submit" class="btn-secondary">Update Credentials</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">Configured Items &amp; Categories</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category / Quality</th>
+              <th>Unit</th>
+              <th>Rate (PKR)</th>
+              <th>Low Stock Alert</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="catalogBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Month Selector & Live Stock / Sales Summary -->
+    <div class="month-bar anim-fade-up">
+      <span class="month-bar-title">Financial Overview, Stock &amp; Monthly Sales</span>
+      <div class="month-control">
+        <label for="salesMonthFilter">Month:</label>
+        <select id="salesMonthFilter">
+          <option value="ALL">All Months</option>
+        </select>
+      </div>
+    </div>
+    <section class="summary-grid anim-fade-up" id="summaryCards"></section>
+
+    <!-- Party / Customer / Supplier Account Statement -->
+    <section class="panel anim-fade-up" id="partyStatementSection">
+      <div class="table-header">
+        <h2>Customer / Supplier Account Statement</h2>
+        <div class="filters">
+          <select id="partyStatementSelect">
+            <option value="">-- Select Party to Inspect --</option>
+          </select>
+        </div>
+      </div>
+      <div id="partyStatementBody" class="party-statement-box">
+        <p class="hint-text">Select a customer or supplier above to inspect total billed amount, total paid, and net pending balance.</p>
+      </div>
+    </section>
+
+    <!-- Customer Billing / Stock Entry -->
+    <section class="panel anim-fade-up" id="billingSection">
+      <div class="panel-top-row">
+        <h2 id="billFormTitle" style="margin-bottom: 0; padding-bottom: 0; border-bottom: none;">
+          Billing &amp; Stock Entry
+        </h2>
+        <button type="button" id="cancelEditBillBtn" class="btn-secondary hidden">Cancel Edit Entry</button>
+      </div>
+      <hr class="panel-divider" />
+
+      <form id="billForm">
+        <input type="hidden" id="editingLedgerId" />
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="billType">Entry Type</label>
+            <select id="billType" required>
+              <option value="OUT">Stock Out (Customer Bill / Sale)</option>
+              <option value="IN">Stock In (Supplier Purchase)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="billParty">Customer / Supplier Name</label>
+            <input type="text" id="billParty" list="existingPartiesList" placeholder="e.g., Tariq Mahmood" required />
+            <datalist id="existingPartiesList"></datalist>
+          </div>
+
+          <div class="field">
+            <label for="billVehicle">Vehicle / Trolley No. (Optional)</label>
+            <input type="text" id="billVehicle" placeholder="e.g., ICT-908" />
+          </div>
+
+          <div class="field">
+            <label for="billDate">Date</label>
+            <input type="date" id="billDate" required />
+          </div>
+        </div>
+
+        <!-- Multi-Item Builder -->
+        <div class="item-builder-box">
+          <h3 class="sub-heading" style="margin-top: 0;">Bill Line Items</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label for="billItem">Select Item</label>
+              <select id="billItem"></select>
+            </div>
+
+            <div class="field">
+              <label for="billCategory">Select Category / Quality</label>
+              <select id="billCategory"></select>
+            </div>
+
+            <div class="field">
+              <label for="billQty">Quantity (<span id="billUnitLabel">Unit</span>)</label>
+              <input type="number" id="billQty" step="0.01" min="0.01" placeholder="e.g., 20" />
+            </div>
+
+            <div class="field">
+              <label for="billRate">Rate (PKR)</label>
+              <input type="number" id="billRate" step="0.01" min="0" />
+            </div>
+          </div>
+
+          <div class="actions" style="margin-top: 12px;">
+            <button type="button" id="addItemToBillBtn" class="btn-secondary">+ Add Item to Bill</button>
+          </div>
+
+          <div class="table-wrap" style="margin-top: 14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Category / Quality</th>
+                  <th>Qty</th>
+                  <th>Rate (PKR)</th>
+                  <th>Amount (PKR)</th>
+                  <th>Remove</th>
+                </tr>
+              </thead>
+              <tbody id="billItemsBody">
+                <tr><td colspan="6">No items added to this bill yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Charges, Discount, Payment Method & Paid Amount -->
+        <div class="form-grid" style="margin-top: 16px;">
+          <div class="field">
+            <label for="billTransport">Transport / Loading Charges (PKR)</label>
+            <input type="number" id="billTransport" step="0.01" min="0" value="0" />
+          </div>
+
+          <div class="field">
+            <label for="billDiscount">Discount (PKR)</label>
+            <input type="number" id="billDiscount" step="0.01" min="0" value="0" />
+          </div>
+
+          <div class="field">
+            <label for="billPaymentMethod">Payment Method</label>
+            <select id="billPaymentMethod">
+              <option value="Cash">Cash</option>
+              <option value="Online">Online</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="billPaid">Paid Amount (PKR)</label>
+            <input type="number" id="billPaid" step="0.01" min="0" value="0" required />
+          </div>
+        </div>
+
+        <div class="live-calc">
+          <span>Gross: <strong id="calcGross">0</strong> PKR</span>
+          <span>Transport: <strong id="calcTransport">0</strong> PKR</span>
+          <span>Discount: <strong id="calcDiscount">0</strong> PKR</span>
+          <span>Net Bill: <strong id="calcTotal">0</strong> PKR</span>
+          <span>Prev. Due: <strong id="calcPrevDue">0</strong> PKR</span>
+          <span>Bill Balance: <strong id="calcBalance">0</strong> PKR</span>
+          <span>Total Due w/ Prev: <strong id="calcTotalWithPrev">0</strong> PKR</span>
+        </div>
+
+        <div class="actions">
+          <button type="submit" id="saveBillBtn" class="btn-primary">Generate &amp; Save Bill</button>
+          <button type="button" id="printLastBillBtn" class="btn-secondary">Print Last Bill Slip</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Pure White Printable Customer Bill Slip -->
+    <section class="panel print-white-slip hidden" id="billSlipSection">
+      <div class="slip-header">
+        <div>
+          <h2>Khaleel &amp; Brothers Building Material</h2>
+          <p>Customer Bill / Invoice Receipt • Islamabad</p>
+        </div>
+        <div class="slip-meta" id="slipMeta"></div>
+      </div>
+      <div class="slip-body" id="slipBody"></div>
+      <div class="slip-footer-sign">
+        <div><span>Prepared By:</span> <strong>Billing Desk</strong></div>
+        <div><span>Received By / Signature:</span> ______________________</div>
+      </div>
+      <div class="actions no-print">
+        <button type="button" onclick="printCurrentSlip()" class="btn-primary">Print Slip</button>
+        <button type="button" id="closeSlipBtn" class="btn-secondary">Close Slip</button>
+      </div>
+    </section>
+
+    <!-- Ledger Table -->
+    <section class="panel anim-fade-up">
+      <div class="table-header">
+        <h2>Bills &amp; Stock Ledger</h2>
+        <div class="filters">
+          <select id="ledgerFilter">
+            <option value="ALL">All Entries</option>
+            <option value="OUT">Customer Bills (Stock Out)</option>
+            <option value="IN">Purchases (Stock In)</option>
+            <option value="CASH">Cash Payments</option>
+            <option value="ONLINE">Online Payments</option>
+            <option value="DUE">Pending Balance Only</option>
+          </select>
+          <input type="text" id="ledgerSearch" placeholder="Search party, item, quality, vehicle or Cash/Online..." />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Items</th>
+              <th>Party</th>
+              <th>Vehicle</th>
+              <th>Gross</th>
+              <th>Transport</th>
+              <th>Discount</th>
+              <th>Net Total</th>
+              <th>Method &amp; Paid</th>
+              <th>Balance</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Saved Bills Archive (Instant Retrieval & Re-print) -->
+    <section class="panel anim-fade-up" id="savedBillsSection">
+      <div class="table-header">
+        <h2>Saved Bills Archive (Past Customer Bills)</h2>
+        <div class="filters">
+          <input type="date" id="savedBillsFromDate" title="From Date" />
+          <input type="date" id="savedBillsToDate" title="To Date" />
+          <input type="text" id="savedBillsSearch" placeholder="Search bill #, customer, date or vehicle..." />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Bill #</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Vehicle</th>
+              <th>Items Summary</th>
+              <th>Net Total</th>
+              <th>Method &amp; Paid</th>
+              <th>Balance</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="savedBillsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
